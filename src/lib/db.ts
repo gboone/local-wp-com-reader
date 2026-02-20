@@ -95,3 +95,36 @@ export async function getReadStatesForSite(
   const states = await db.getAllFromIndex('readState', 'by-site', siteId)
   return new Set(states.map((s) => s.postId))
 }
+
+/**
+ * Mark all cached posts for a site as read.
+ */
+export async function markSitePostsRead(siteId: number): Promise<void> {
+  const db = await getDB()
+  const posts = await db.getAllFromIndex('posts', 'by-site', siteId)
+  const tx = db.transaction('readState', 'readwrite')
+  const now = Date.now()
+
+  for (const post of posts) {
+    await tx.store.put({ siteId, postId: post.ID, readAt: now })
+  }
+
+  await tx.done
+}
+
+/**
+ * Mark a batch of specific posts as read.
+ */
+export async function markPostsReadBatch(
+  items: Array<{ siteId: number; postId: number }>
+): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction('readState', 'readwrite')
+  const now = Date.now()
+
+  for (const { siteId, postId } of items) {
+    await tx.store.put({ siteId, postId, readAt: now })
+  }
+
+  await tx.done
+}

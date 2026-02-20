@@ -2,6 +2,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { useSites } from '../../hooks/useSites'
 import { useSubscriptionStore } from '../../stores/subscriptionStore'
 import { useUnreadCounts } from '../../hooks/useUnreadCounts'
+import { useMarkAsRead } from '../../hooks/useMarkAsRead'
 import { matchesSiteQuery } from '../../lib/siteUtils'
 import type { WPSite } from '../../types/wordpress'
 import type { SubscriptionGroup } from '../../types/app'
@@ -28,6 +29,7 @@ function isSiteInactive(site: WPSite): boolean {
 export function Sidebar({ onSelectBlog, onSelectGroup, onShowFeed, activeView, activeBlogId, activeGroupId }: SidebarProps) {
   const { data: sites, isLoading, isError } = useSites()
   const { unreadCounts, groupUnreadCount } = useUnreadCounts()
+  const { markSiteRead, markGroupRead } = useMarkAsRead()
   const {
     subscriptions,
     groups,
@@ -302,6 +304,9 @@ export function Sidebar({ onSelectBlog, onSelectGroup, onShowFeed, activeView, a
                       <>
                         <div className={styles.menuOverlay} onClick={() => setGroupMenuOpen(null)} />
                         <div className={styles.contextMenu}>
+                          <button className={styles.contextMenuItem} onClick={() => { markGroupRead(group.id); setGroupMenuOpen(null) }}>
+                            Mark as read
+                          </button>
                           <button className={styles.contextMenuItem} onClick={() => handleStartRename(group)}>
                             Rename
                           </button>
@@ -322,6 +327,7 @@ export function Sidebar({ onSelectBlog, onSelectGroup, onShowFeed, activeView, a
                     unreadCount={unreadCounts.get(site.ID) ?? 0}
                     onClick={() => onSelectBlog(site.ID, site.name)}
                     onToggle={(e) => handleToggleSubscription(site, e)}
+                    onMarkAsRead={() => markSiteRead(site.ID)}
                     groups={sortedGroups}
                     currentGroupId={group.id}
                     onAssignToGroup={(groupId) => handleAssignToGroup(site.ID, groupId)}
@@ -344,6 +350,7 @@ export function Sidebar({ onSelectBlog, onSelectGroup, onShowFeed, activeView, a
               unreadCount={unreadCounts.get(site.ID) ?? 0}
               onClick={() => onSelectBlog(site.ID, site.name)}
               onToggle={(e) => handleToggleSubscription(site, e)}
+              onMarkAsRead={() => markSiteRead(site.ID)}
               groups={sortedGroups}
               currentGroupId={null}
               onAssignToGroup={(groupId) => handleAssignToGroup(site.ID, groupId)}
@@ -412,6 +419,7 @@ function SiteItem({
   unreadCount,
   onClick,
   onToggle,
+  onMarkAsRead,
   groups,
   currentGroupId,
   onAssignToGroup,
@@ -426,6 +434,7 @@ function SiteItem({
   unreadCount?: number
   onClick: () => void
   onToggle: (e: React.MouseEvent) => void
+  onMarkAsRead?: () => void
   groups?: SubscriptionGroup[]
   currentGroupId?: string | null
   onAssignToGroup?: (groupId: string | null) => void
@@ -483,6 +492,11 @@ function SiteItem({
             <>
               <div className={styles.menuOverlay} onClick={(e) => { e.stopPropagation(); onToggleSiteMenu!(false) }} />
               <div className={styles.contextMenu}>
+                {onMarkAsRead && (
+                  <button className={styles.contextMenuItem} onClick={(e) => { e.stopPropagation(); onMarkAsRead(); onToggleSiteMenu!(false) }}>
+                    Mark as read
+                  </button>
+                )}
                 <div className={styles.contextMenuLabel}>Move to group</div>
                 {currentGroupId !== null && (
                   <button className={styles.contextMenuItem} onClick={(e) => { e.stopPropagation(); onAssignToGroup!(null) }}>

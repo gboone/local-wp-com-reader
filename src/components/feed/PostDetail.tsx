@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { format } from 'date-fns'
+import { useQueryClient } from '@tanstack/react-query'
 import { useComments } from '../../hooks/useComments'
 import { useOriginalPost } from '../../hooks/usePosts'
 import { useClaudeStore } from '../../stores/claudeStore'
@@ -28,6 +29,7 @@ interface PostDetailProps {
 }
 
 export function PostDetail({ post, siteId, siteName, siteURL, crossPostedTo, originalUrl, originalBlogDomain, originalTitle, onClose }: PostDetailProps) {
+  const queryClient = useQueryClient()
   const toggleClaudePanel = useClaudeStore((s) => s.togglePanel)
   const claudePanelOpen = useClaudeStore((s) => s.panelOpen)
   const subscriptions = useSubscriptionStore((s) => s.subscriptions)
@@ -75,17 +77,21 @@ export function PostDetail({ post, siteId, siteName, siteURL, crossPostedTo, ori
   // Use the display post for comments/likes
   const { data: comments, isLoading: commentsLoading } = useComments(displaySiteId, displayPost.ID)
 
-  // Mark post as read
+  // Mark post as read and immediately update unread counts
   useEffect(() => {
-    markPostRead(siteId, post.ID).catch(console.error)
-  }, [siteId, post.ID])
+    markPostRead(siteId, post.ID).then(() => {
+      queryClient.invalidateQueries({ queryKey: ['readState', siteId] })
+    }).catch(console.error)
+  }, [siteId, post.ID, queryClient])
 
   // Also mark the original as read once fetched
   useEffect(() => {
     if (fetchedOriginal) {
-      markPostRead(fetchedOriginal.site_ID, fetchedOriginal.ID).catch(console.error)
+      markPostRead(fetchedOriginal.site_ID, fetchedOriginal.ID).then(() => {
+        queryClient.invalidateQueries({ queryKey: ['readState', fetchedOriginal.site_ID] })
+      }).catch(console.error)
     }
-  }, [fetchedOriginal])
+  }, [fetchedOriginal, queryClient])
 
   const postUrl = getPostUrl(displayPost)
   const formattedDate = format(new Date(displayPost.date), 'MMMM d, yyyy · h:mm a')

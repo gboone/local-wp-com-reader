@@ -15,6 +15,48 @@
   padding-left: 13px;
 }
 
+.item.multiSelected {
+  background: var(--color-primary-light);
+}
+
+.itemContent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.checkbox {
+  flex-shrink: 0;
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: width 0.15s, opacity 0.15s;
+  display: flex;
+  align-items: center;
+  padding-top: 1px;
+}
+
+.item:hover .checkbox,
+.checkbox.checkboxVisible {
+  width: 18px;
+  opacity: 1;
+}
+
+.checkboxIcon {
+  font-size: 14px;
+  color: var(--color-text-tertiary);
+  user-select: none;
+}
+
+.item.multiSelected .checkboxIcon {
+  color: var(--color-primary);
+}
+
+.itemBody {
+  flex: 1;
+  min-width: 0;
+}
+
 .meta {
   display: flex;
   align-items: center;

@@ -1,9 +1,12 @@
 import { useEffect, useCallback } from 'react'
 import { useSubscribedFeed } from '../../hooks/useSubscriptions'
 import { useFeedFilters } from '../../hooks/useFeedFilters'
+import { useMarkAsRead } from '../../hooks/useMarkAsRead'
+import { useMultiSelect } from '../../hooks/useMultiSelect'
 import { useSubscriptionStore } from '../../stores/subscriptionStore'
 import { FeedItem } from './FeedItem'
 import { FeedFilters } from './FeedFilters'
+import { SelectionToolbar } from './SelectionToolbar'
 import type { WPPost } from '../../types/wordpress'
 import type { FeedPost } from '../../types/app'
 import styles from './FeedList.module.css'
@@ -25,6 +28,7 @@ interface FeedListProps {
 export function FeedList({ onSelectPost, selectedPostId }: FeedListProps) {
   const subscriptions = useSubscriptionStore((s) => s.subscriptions)
   const { feed, isLoading, isError, refetchAll } = useSubscribedFeed()
+  const { markAllRead, markBatchRead } = useMarkAsRead()
   const {
     filteredFeed,
     authorFilter,
@@ -33,11 +37,25 @@ export function FeedList({ onSelectPost, selectedPostId }: FeedListProps) {
     setTagFilter,
     timeframe,
     setTimeframe,
+    titleFilter,
+    setTitleFilter,
+    titleFilterMode,
+    setTitleFilterMode,
     availableAuthors,
     availableTags,
     hasActiveFilters,
     clearFilters,
   } = useFeedFilters(feed)
+
+  const {
+    isActive: multiSelectActive,
+    selectedCount,
+    handleItemClick: handleMultiSelectClick,
+    isSelected: isMultiSelected,
+    clearSelection,
+    selectAll,
+    getSelectedItems,
+  } = useMultiSelect(filteredFeed)
 
   const selectFeedItem = useCallback(
     (item: FeedPost) => {
@@ -55,6 +73,24 @@ export function FeedList({ onSelectPost, selectedPostId }: FeedListProps) {
     },
     [onSelectPost]
   )
+
+  const handleItemClickWrapper = useCallback(
+    (index: number, item: FeedPost, event: React.MouseEvent) => {
+      const consumed = handleMultiSelectClick(index, event)
+      if (!consumed) {
+        selectFeedItem(item)
+      }
+    },
+    [handleMultiSelectClick, selectFeedItem]
+  )
+
+  const handleMarkSelectedRead = useCallback(async () => {
+    const items = getSelectedItems()
+    if (items.length > 0) {
+      await markBatchRead(items)
+      clearSelection()
+    }
+  }, [getSelectedItems, markBatchRead, clearSelection])
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -75,7 +111,7 @@ export function FeedList({ onSelectPost, selectedPostId }: FeedListProps) {
         selectFeedItem(item)
       }
     },
-    [filteredFeed, selectedPostId, onSelectPost]
+    [filteredFeed, selectedPostId, selectFeedItem]
   )
 
   useEffect(() => {
@@ -118,13 +154,22 @@ export function FeedList({ onSelectPost, selectedPostId }: FeedListProps) {
     <div className={styles.feedList}>
       <div className={styles.header}>
         <h2 className={styles.title}>Feed</h2>
-        <button
-          className={styles.refreshButton}
-          onClick={refetchAll}
-          title="Refresh feed"
-        >
-          ↻
-        </button>
+        <div className={styles.headerActions}>
+          <button
+            className={styles.markReadButton}
+            onClick={() => markAllRead()}
+            title="Mark all as read"
+          >
+            ✓ Read
+          </button>
+          <button
+            className={styles.refreshButton}
+            onClick={refetchAll}
+            title="Refresh feed"
+          >
+            ↻
+          </button>
+        </div>
       </div>
       <FeedFilters
         authorFilter={authorFilter}
@@ -133,15 +178,27 @@ export function FeedList({ onSelectPost, selectedPostId }: FeedListProps) {
         setTagFilter={setTagFilter}
         timeframe={timeframe}
         setTimeframe={setTimeframe}
+        titleFilter={titleFilter}
+        setTitleFilter={setTitleFilter}
+        titleFilterMode={titleFilterMode}
+        setTitleFilterMode={setTitleFilterMode}
         availableAuthors={availableAuthors}
         availableTags={availableTags}
         hasActiveFilters={hasActiveFilters}
         clearFilters={clearFilters}
       />
+      {multiSelectActive && (
+        <SelectionToolbar
+          selectedCount={selectedCount}
+          onMarkAsRead={handleMarkSelectedRead}
+          onSelectAll={selectAll}
+          onClear={clearSelection}
+        />
+      )}
       {filteredFeed.length === 0 && hasActiveFilters ? (
         <div className={styles.noResults}>No posts match the current filters.</div>
       ) : (
-        filteredFeed.map((item) => (
+        filteredFeed.map((item, index) => (
           <FeedItem
             key={`${item.post.site_ID}-${item.post.ID}`}
             post={item.post}
@@ -149,8 +206,10 @@ export function FeedList({ onSelectPost, selectedPostId }: FeedListProps) {
             siteURL={item.siteURL}
             isSelected={item.post.ID === selectedPostId}
             isRead={item.isRead}
+            isMultiSelected={isMultiSelected(item)}
+            multiSelectActive={multiSelectActive}
             crossPost={item.crossPost}
-            onClick={() => selectFeedItem(item)}
+            onClick={(e) => handleItemClickWrapper(index, item, e)}
           />
         ))
       )}

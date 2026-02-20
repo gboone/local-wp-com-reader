@@ -1,8 +1,11 @@
 import { useState, useMemo, useCallback } from 'react'
 import { startOfDay, startOfWeek, startOfMonth } from 'date-fns'
+import { useFeedSettingsStore } from '../stores/feedSettingsStore'
+import { decodeHtmlEntities } from '../lib/crossPost'
 import type { FeedPost } from '../types/app'
 
 export type Timeframe = 'all' | 'today' | 'week' | 'month'
+export type TitleFilterMode = 'contains' | 'regex'
 
 interface AuthorOption {
   login: string
@@ -13,6 +16,10 @@ export function useFeedFilters(feed: FeedPost[]) {
   const [authorFilter, setAuthorFilter] = useState<string | null>(null)
   const [tagFilter, setTagFilter] = useState<string | null>(null)
   const [timeframe, setTimeframe] = useState<Timeframe>('all')
+  const [titleFilter, setTitleFilter] = useState<string | null>(null)
+  const [titleFilterMode, setTitleFilterMode] = useState<TitleFilterMode>('contains')
+
+  const mutedPatterns = useFeedSettingsStore((s) => s.mutedPatterns)
 
   const availableAuthors = useMemo(() => {
     const seen = new Map<string, AuthorOption>()
@@ -39,6 +46,53 @@ export function useFeedFilters(feed: FeedPost[]) {
 
   const filteredFeed = useMemo(() => {
     let result = feed
+
+    // Apply persistent mute rules first
+    if (mutedPatterns.length > 0) {
+      result = result.filter((item) => {
+        const title = decodeHtmlEntities(
+          item.crossPost?.originalTitle ?? item.post.title
+        )
+        return !mutedPatterns.some((rule) => {
+          if (rule.isRegex) {
+            try {
+              return new RegExp(rule.pattern, 'i').test(title)
+            } catch {
+              return false
+            }
+          }
+          return title.toLowerCase().includes(rule.pattern.toLowerCase())
+        })
+      })
+    }
+
+    // Ad-hoc title filter
+    if (titleFilter) {
+      const query = titleFilter.trim()
+      if (query) {
+        if (titleFilterMode === 'regex') {
+          try {
+            const re = new RegExp(query, 'i')
+            result = result.filter((item) => {
+              const title = decodeHtmlEntities(
+                item.crossPost?.originalTitle ?? item.post.title
+              )
+              return re.test(title)
+            })
+          } catch {
+            // Invalid regex — don't filter
+          }
+        } else {
+          const lower = query.toLowerCase()
+          result = result.filter((item) => {
+            const title = decodeHtmlEntities(
+              item.crossPost?.originalTitle ?? item.post.title
+            )
+            return title.toLowerCase().includes(lower)
+          })
+        }
+      }
+    }
 
     if (authorFilter) {
       result = result.filter((item) => item.post.author.login === authorFilter)
@@ -68,14 +122,19 @@ export function useFeedFilters(feed: FeedPost[]) {
     }
 
     return result
-  }, [feed, authorFilter, tagFilter, timeframe])
+  }, [feed, mutedPatterns, titleFilter, titleFilterMode, authorFilter, tagFilter, timeframe])
 
-  const hasActiveFilters = authorFilter !== null || tagFilter !== null || timeframe !== 'all'
+  const hasActiveFilters =
+    authorFilter !== null ||
+    tagFilter !== null ||
+    timeframe !== 'all' ||
+    (titleFilter !== null && titleFilter.trim() !== '')
 
   const clearFilters = useCallback(() => {
     setAuthorFilter(null)
     setTagFilter(null)
     setTimeframe('all')
+    setTitleFilter(null)
   }, [])
 
   return {
@@ -86,6 +145,10 @@ export function useFeedFilters(feed: FeedPost[]) {
     setTagFilter,
     timeframe,
     setTimeframe,
+    titleFilter,
+    setTitleFilter,
+    titleFilterMode,
+    setTitleFilterMode,
     availableAuthors,
     availableTags,
     hasActiveFilters,

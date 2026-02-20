@@ -22,6 +22,29 @@
   color: var(--color-text);
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.markReadButton {
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.markReadButton:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
 .refreshButton {
   width: 28px;
   height: 28px;

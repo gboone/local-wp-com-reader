@@ -1,8 +1,11 @@
 import { useEffect, useCallback } from 'react'
 import { useGroupFeed } from '../../hooks/useGroupFeed'
 import { useFeedFilters } from '../../hooks/useFeedFilters'
+import { useMarkAsRead } from '../../hooks/useMarkAsRead'
+import { useMultiSelect } from '../../hooks/useMultiSelect'
 import { FeedItem } from './FeedItem'
 import { FeedFilters } from './FeedFilters'
+import { SelectionToolbar } from './SelectionToolbar'
 import type { WPPost } from '../../types/wordpress'
 import type { FeedPost } from '../../types/app'
 import styles from './GroupFeedList.module.css'
@@ -25,6 +28,7 @@ interface GroupFeedListProps {
 
 export function GroupFeedList({ groupId, groupName, onSelectPost, selectedPostId }: GroupFeedListProps) {
   const { feed, isLoading, isError, refetchAll } = useGroupFeed(groupId)
+  const { markGroupRead, markBatchRead } = useMarkAsRead()
   const {
     filteredFeed,
     authorFilter,
@@ -33,11 +37,25 @@ export function GroupFeedList({ groupId, groupName, onSelectPost, selectedPostId
     setTagFilter,
     timeframe,
     setTimeframe,
+    titleFilter,
+    setTitleFilter,
+    titleFilterMode,
+    setTitleFilterMode,
     availableAuthors,
     availableTags,
     hasActiveFilters,
     clearFilters,
   } = useFeedFilters(feed)
+
+  const {
+    isActive: multiSelectActive,
+    selectedCount,
+    handleItemClick: handleMultiSelectClick,
+    isSelected: isMultiSelected,
+    clearSelection,
+    selectAll,
+    getSelectedItems,
+  } = useMultiSelect(filteredFeed)
 
   const selectFeedItem = useCallback(
     (item: FeedPost) => {
@@ -54,6 +72,24 @@ export function GroupFeedList({ groupId, groupName, onSelectPost, selectedPostId
     },
     [onSelectPost]
   )
+
+  const handleItemClickWrapper = useCallback(
+    (index: number, item: FeedPost, event: React.MouseEvent) => {
+      const consumed = handleMultiSelectClick(index, event)
+      if (!consumed) {
+        selectFeedItem(item)
+      }
+    },
+    [handleMultiSelectClick, selectFeedItem]
+  )
+
+  const handleMarkSelectedRead = useCallback(async () => {
+    const items = getSelectedItems()
+    if (items.length > 0) {
+      await markBatchRead(items)
+      clearSelection()
+    }
+  }, [getSelectedItems, markBatchRead, clearSelection])
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -116,13 +152,22 @@ export function GroupFeedList({ groupId, groupName, onSelectPost, selectedPostId
     <div className={styles.groupFeedList}>
       <div className={styles.header}>
         <h2 className={styles.title}>{groupName}</h2>
-        <button
-          className={styles.refreshButton}
-          onClick={refetchAll}
-          title="Refresh"
-        >
-          ↻
-        </button>
+        <div className={styles.headerActions}>
+          <button
+            className={styles.markReadButton}
+            onClick={() => markGroupRead(groupId)}
+            title="Mark all as read"
+          >
+            ✓ Read
+          </button>
+          <button
+            className={styles.refreshButton}
+            onClick={refetchAll}
+            title="Refresh"
+          >
+            ↻
+          </button>
+        </div>
       </div>
       <FeedFilters
         authorFilter={authorFilter}
@@ -131,15 +176,27 @@ export function GroupFeedList({ groupId, groupName, onSelectPost, selectedPostId
         setTagFilter={setTagFilter}
         timeframe={timeframe}
         setTimeframe={setTimeframe}
+        titleFilter={titleFilter}
+        setTitleFilter={setTitleFilter}
+        titleFilterMode={titleFilterMode}
+        setTitleFilterMode={setTitleFilterMode}
         availableAuthors={availableAuthors}
         availableTags={availableTags}
         hasActiveFilters={hasActiveFilters}
         clearFilters={clearFilters}
       />
+      {multiSelectActive && (
+        <SelectionToolbar
+          selectedCount={selectedCount}
+          onMarkAsRead={handleMarkSelectedRead}
+          onSelectAll={selectAll}
+          onClear={clearSelection}
+        />
+      )}
       {filteredFeed.length === 0 && hasActiveFilters ? (
         <div className={styles.noResults}>No posts match the current filters.</div>
       ) : (
-        filteredFeed.map((item) => (
+        filteredFeed.map((item, index) => (
           <FeedItem
             key={`${item.post.site_ID}-${item.post.ID}`}
             post={item.post}
@@ -147,8 +204,10 @@ export function GroupFeedList({ groupId, groupName, onSelectPost, selectedPostId
             siteURL={item.siteURL}
             isSelected={item.post.ID === selectedPostId}
             isRead={item.isRead}
+            isMultiSelected={isMultiSelected(item)}
+            multiSelectActive={multiSelectActive}
             crossPost={item.crossPost}
-            onClick={() => selectFeedItem(item)}
+            onClick={(e) => handleItemClickWrapper(index, item, e)}
           />
         ))
       )}
