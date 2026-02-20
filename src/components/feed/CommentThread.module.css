@@ -1,0 +1,14 @@
+.thread {
+  display: flex;
+  flex-direction: column;
+}
+
+.nested {
+  margin-left: 24px;
+  border-left: 2px solid var(--color-border-light);
+  padding-left: 16px;
+}
+
+.commentNode {
+  margin-bottom: 4px;
+}

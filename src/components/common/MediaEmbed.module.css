@@ -1,0 +1,113 @@
+.postContent {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.postContent img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+
+.postContent video {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+
+.postContent iframe {
+  max-width: 100%;
+  border: none;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+
+.postContent figure {
+  margin: 16px 0;
+}
+
+.postContent figcaption {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  margin-top: 4px;
+}
+
+.postContent blockquote {
+  border-left: 3px solid var(--color-primary);
+  margin: 16px 0;
+  padding: 4px 16px;
+  color: var(--color-text-secondary);
+}
+
+.postContent pre {
+  background: var(--color-bg-secondary);
+  border-radius: 6px;
+  padding: 12px;
+  overflow-x: auto;
+  font-size: 13px;
+}
+
+.postContent code {
+  background: var(--color-bg-secondary);
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-size: 13px;
+}
+
+.postContent pre code {
+  background: none;
+  padding: 0;
+}
+
+.postContent a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.postContent a:hover {
+  text-decoration: underline;
+}
+
+.postContent h1,
+.postContent h2,
+.postContent h3,
+.postContent h4,
+.postContent h5,
+.postContent h6 {
+  margin: 24px 0 8px;
+  font-weight: 600;
+}
+
+.postContent p {
+  margin: 0 0 16px;
+}
+
+.postContent ul,
+.postContent ol {
+  margin: 0 0 16px;
+  padding-left: 24px;
+}
+
+.postContent table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+
+.postContent th,
+.postContent td {
+  border: 1px solid var(--color-border);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.postContent th {
+  background: var(--color-bg-secondary);
+  font-weight: 600;
+}
